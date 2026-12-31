@@ -1,0 +1,62 @@
+name: Corporate Website CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corporate-website-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out reviewed source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Record immutable checkout and guard runner
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          git rev-parse HEAD
+          git rev-parse HEAD^{tree}
+      - name: Validate deterministic static output and SEO
+        run: |
+          python3 .github/website-ci/build.py --check
+          python3 .github/website-ci/verify.py --stage "$RUNNER_TEMP/laniex-site"
+          node --check assets/site.js
+          node --check .github/website-ci/browser.mjs
+          node --check .github/website-ci/performance.mjs
+      - name: Install locked validation-only dependencies
+        working-directory: .github/website-ci
+        run: npm ci --ignore-scripts --no-fund
+      - name: Dependency audit
+        working-directory: .github/website-ci
+        run: npm audit
+      - name: Install locked Chromium with system dependencies
+        working-directory: .github/website-ci
+        run: npx playwright install --with-deps chromium
+      - name: Browser regression and mobile performance
+        working-directory: .github/website-ci
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/laniex-site" >"$RUNNER_TEMP/laniex-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep .25
+          done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          npm test
+          npm run performance

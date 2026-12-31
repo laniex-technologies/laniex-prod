@@ -1,0 +1,16 @@
+{
+  "name": "laniex-website-validation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node browser.mjs",
+    "performance": "node performance.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.9.1"
+  }
+}
