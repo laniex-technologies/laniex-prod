@@ -33,7 +33,8 @@ jobs:
       - name: Validate deterministic static output and SEO
         run: |
           python3 .github/website-ci/build.py --check
-          python3 .github/website-ci/verify.py --stage "$RUNNER_TEMP/laniex-site"
+          python3 .github/website-ci/test_publication.py
+          python3 .github/website-ci/verify.py --stage "$RUNNER_TEMP/laniex-site" --manifest "$RUNNER_TEMP/laniex-manifest.json"
           node --check assets/site.js
           node --check .github/website-ci/browser.mjs
           node --check .github/website-ci/performance.mjs

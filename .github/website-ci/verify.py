@@ -3,7 +3,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote, parse_qs
 from xml.etree import ElementTree as ET
-import argparse, hashlib, json, re, shutil
+import argparse, hashlib, json, re
+from publication import DOCUMENTS, load_public, stage_public
 from build import ROOT, HOST, PAGES, outputs
 class Page(HTMLParser):
     def __init__(self, text):
@@ -49,8 +50,9 @@ def assert_asset(path):
     assert resolved.is_file(),path
 def state_for_file(p):
     return '/'+p.removesuffix('index.html') if p.endswith('index.html') else '/'+p
-def main(stage):
+def main(stage, manifest_path=None):
     expected=outputs();pages={}
+    assert set(expected)==set(DOCUMENTS), 'Generated paths differ from approved inventory'
     for p,output in expected.items():
         assert (ROOT/p).read_text(encoding='utf-8')==output,'Generated mismatch: '+p
         if p.endswith('.html'): pages[state_for_file(p)]=Page(output)
@@ -104,19 +106,18 @@ def main(stage):
         s=p.read_text(encoding='utf-8')
         assert not re.search(r'contact@laniex\.com|(?:demo|qa|dev)\.laniex\.com|₹|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{25,}|eyJ[\w-]{15,}\.[\w-]+\.[\w-]+',s,re.I),p
         assert 'http://' not in s.replace('http://www.w3.org/2000/svg',''),p
-    assets=list((ROOT/'assets').rglob('*'))
-    public_bytes=sum((ROOT/p).stat().st_size for p in expected)+sum(p.stat().st_size for p in assets if p.is_file())
+    public_bytes=sum(map(len,load_public(ROOT).values()))
     assert (ROOT/'assets/media/axis-architecture.webp').stat().st_size<180000
     assert (ROOT/'assets/fonts/inter-latin-variable.woff2').stat().st_size<100000
     print(f'PASS: {len(expected)} generated files; {len(pages)} HTML documents; {len(locs)} indexable canonicals; {link_count} resolved link/asset occurrences; {mail_count} approved mailto links; {public_bytes} bytes in staged public artifact')
     print('PASS: legacy route fragments, exact master logo, unique metadata/H1, sitemap/robots, no third-party resource, no enquiry form or obvious restricted content')
     if stage:
-        stage=Path(stage).resolve()
-        assert not stage.exists() or (stage.is_dir() and not any(stage.iterdir())),'Stage must be new or empty'
-        stage.mkdir(parents=True,exist_ok=True)
-        for name in expected:
-            dest=stage/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,dest)
-        shutil.copytree(ROOT/'assets',stage/'assets')
-        print('PASS: isolated curated static tree staged')
+        stage_public(ROOT, stage, manifest_path)
+    elif manifest_path:
+        raise ValueError('Manifest requires stage')
 if __name__=='__main__':
-    ap=argparse.ArgumentParser();ap.add_argument('--stage');args=ap.parse_args();main(args.stage)
+    ap=argparse.ArgumentParser()
+    ap.add_argument('--stage')
+    ap.add_argument('--manifest')
+    args=ap.parse_args()
+    main(args.stage,args.manifest)
