@@ -1,5 +1,9 @@
 'use strict';
-// Progressive disclosure only; links and all content remain accessible without JS.
+// A blocking, local 1KB script establishes the enhanced layout before body
+// rendering. This avoids a visible open-to-closed menu layout shift. With JS
+// disabled, CSS keeps the navigation fully visible and hides the toggle.
+document.documentElement.classList.add('js');
+document.addEventListener('DOMContentLoaded', () => {
 const menu = document.querySelector('.menu-toggle');
 const nav = document.querySelector('#site-nav');
 const small = matchMedia('(max-width: 950px)');
@@ -28,3 +32,4 @@ if (menu && nav) {
   small.addEventListener('change', adapt);
   adapt();
 }
+});

@@ -31,7 +31,7 @@ p{margin:0 0 1rem}p:last-child{margin-bottom:0}
 .button.secondary:hover{background:var(--off);border-color:var(--teal-dark);color:var(--teal-dark)}
 .button span{font-size:1.08rem;font-weight:600}
 .nav-cta{min-height:44px;padding:10px 15px}
-.menu-toggle{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;color:var(--navy);font-weight:700}
+.menu-toggle{display:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;color:var(--navy);font-weight:700}
 .menu-toggle span{margin-left:.35rem}
 .actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:1.7rem}
 .text-link{text-decoration:none;font-weight:700;color:var(--teal-dark);display:inline-flex;align-items:center;gap:9px;min-height:44px}
@@ -133,8 +133,8 @@ p{margin:0 0 1rem}p:last-child{margin-bottom:0}
  .header-inner{min-height:86px;flex-wrap:wrap;gap:0;padding:4px 0 12px}
  .brand,.brand img{width:220px}
  .site-nav{width:100%;gap:12px 20px;justify-content:flex-start;padding:8px 0 3px}
- .menu-toggle:not([hidden]){display:block}
- .site-nav[data-collapsed="true"]{display:none}
+ .js .menu-toggle:not([hidden]){display:block}
+ .js .site-nav:not([data-collapsed="false"]){display:none}
  .site-nav>a:not(.button){padding:9px 0}
  .site-nav>.button{margin-left:auto}
  .hero{padding:44px 0 52px}.hero-grid{gap:32px}

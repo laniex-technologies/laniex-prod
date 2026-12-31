@@ -83,5 +83,27 @@ try {
   await expect(p2).toHaveURL(origin+'/products/smart-campus/');
   await p2.getByRole('link',{name:'Request a controlled demo discussion'}).click();
   await expect(p2).toHaveURL(origin+'/request-demo/');await c2.close();
+  // Cold mobile navigation must not paint the expanded no-JS menu and then
+  // collapse after the external script arrives; assert actual layout shifts.
+  const c3=await browser.newContext({viewport:{width:390,height:844}});
+  const p3=await c3.newPage();
+  await p3.addInitScript(()=>{
+    window.__websiteShift=0;
+    new PerformanceObserver(list=>{
+      for(const entry of list.getEntries()) if(!entry.hadRecentInput) window.__websiteShift+=entry.value;
+    }).observe({type:'layout-shift',buffered:true});
+  });
+  await p3.route('**/assets/site.js',async route=>{
+    await new Promise(resolve=>setTimeout(resolve,350));
+    await route.continue();
+  });
+  await p3.goto(origin+'/',{waitUntil:'networkidle'});
+  await p3.evaluate(()=>document.fonts.ready);
+  await expect(p3.getByRole('button',{name:'Menu'})).toHaveAttribute('aria-expanded','false');
+  await expect(p3.locator('#site-nav')).toBeHidden();
+  const shift=await p3.evaluate(()=>window.__websiteShift);
+  assert.ok(Number.isFinite(shift)&&shift<=0.1,'Cold mobile layout shift '+shift);
+  console.log('PASS: delayed navigation script, cold mobile cumulative layout shift',shift);
+  await c3.close();
   console.log('PASS: '+count+' page/viewport cases, JS-off navigation and real home → product → demo journey');
 }finally{await browser.close();}

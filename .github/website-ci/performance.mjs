@@ -12,5 +12,6 @@ try {
     console.log('Lighthouse mobile simulated',route,JSON.stringify(scores),'LCP ms',Math.round(lhr.audits['largest-contentful-paint'].numericValue),'CLS',lhr.audits['cumulative-layout-shift'].numericValue);
     assert.ok(scores.performance>=85,route+' mobile performance below 85');
     assert.ok(scores.accessibility>=90,route+' accessibility below 90');
+    assert.ok(lhr.audits['cumulative-layout-shift'].numericValue<=0.1,route+' mobile CLS above 0.1');
   }
 }finally{await chrome.kill();}

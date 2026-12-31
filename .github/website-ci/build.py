@@ -128,13 +128,14 @@ def render(path,title,description,body,indexable,canonical=None,legacy=False):
   <link rel="icon" href="/assets/brand/laniex-symbol-favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/brand/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="shortcut icon" href="/assets/brand/favicon.ico">
+  <link rel="preload" href="/assets/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/site.css">
   <script type="application/ld+json">{json.dumps(data,ensure_ascii=False,separators=(',',':'))}</script>
-  <script src="/assets/site.js" defer></script>
+  <script src="/assets/site.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header"><div class="wrap header-inner"><a href="/" class="brand" aria-label="LANIEX Technologies home"><img src="/assets/brand/laniex-logo.svg" width="960" height="308" alt="LANIEX Technologies"></a><button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu <span aria-hidden="true">☰</span></button><nav id="site-nav" class="site-nav" aria-label="Main navigation">{nav}<a class="button nav-cta" href="/request-demo/"{' aria-current="page"' if path=="/request-demo/" else ''}>Request demo <span aria-hidden="true">↗</span></a></nav></div></header>
+  <header class="site-header"><div class="wrap header-inner"><a href="/" class="brand" aria-label="LANIEX Technologies home"><img src="/assets/brand/laniex-logo.svg" width="960" height="308" alt="LANIEX Technologies"></a><button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false">Menu <span aria-hidden="true">☰</span></button><nav id="site-nav" class="site-nav" aria-label="Main navigation">{nav}<a class="button nav-cta" href="/request-demo/"{' aria-current="page"' if path=="/request-demo/" else ''}>Request demo <span aria-hidden="true">↗</span></a></nav></div></header>
   <main id="main" tabindex="-1">{body}</main>
   <footer class="site-footer"><div class="wrap footer-main"><div><a href="/" aria-label="LANIEX Technologies home"><img class="footer-logo" src="/assets/brand/laniex-logo-reverse.svg" width="960" height="308" alt="LANIEX Technologies"></a><p>Technology for the way you work.</p></div><div><h2>Company</h2><a href="/about/">About</a><a href="/products/">Products</a><a href="/products/smart-campus/">Smart Campus ERP</a></div><div><h2>Connect</h2><a href="/contact/">Contact</a><a href="/request-demo/">Request demo</a><a href="mailto:{MAIL}">{MAIL}</a><a href="/privacy/">Enquiry privacy</a></div></div><div class="wrap footer-bottom"><p>© 2026 LANIEX Technologies.</p><p>Product availability varies by release stage.</p></div></footer>
 </body>
