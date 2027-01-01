@@ -9,7 +9,7 @@ from build import ROOT, HOST, PAGES, outputs
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
-        self.ids=set();self.refs=[];self.meta={};self.canonical=[];self.h1=0;self.title='';self.in_title=False;self.lang='';self.json=[];self.in_json=False;self.images=[];self.scripts=[];self.forms=0
+        self.ids=set();self.refs=[];self.meta={};self.canonical=[];self.h1=0;self.title='';self.in_title=False;self.lang='';self.json=[];self.in_json=False;self.images=[];self.scripts=[];self.forms=0;self.form_attrs=[];self.fieldsets=[];self.controls=[];self.in_form=False
         self.feed(text)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
@@ -34,9 +34,13 @@ class Page(HTMLParser):
             else:
                 assert 'src' in a,'Inline executable script'
                 self.refs.append((tag,a['src']));self.scripts.append(a['src'])
-        if tag=='form':self.forms+=1
+        if tag=='form':
+            self.forms+=1;self.form_attrs.append(a);self.in_form=True
+        if self.in_form and tag=='fieldset': self.fieldsets.append(a)
+        if self.in_form and tag in ('input','select','textarea','button'): self.controls.append((tag,a))
         assert not any(k.startswith('on') for k in a), 'Inline event'
     def handle_endtag(self,tag):
+        if tag=='form':self.in_form=False
         if tag=='title':self.in_title=False
         if tag=='script':self.in_json=False
     def handle_data(self,text):
@@ -59,7 +63,16 @@ def main(stage, manifest_path=None):
     assert len(pages)==11
     titles=set();descriptions=set();mail_count=0;link_count=0
     for p,page in pages.items():
-        assert page.lang=='en' and page.h1==1 and page.title and page.forms==0, p
+        assert page.lang=='en' and page.h1==1 and page.title, p
+        if p=='/request-demo/':
+            assert page.forms==1 and len(page.fieldsets)==1 and 'disabled' in page.fieldsets[0]
+            a=page.form_attrs[0]
+            assert a['id']=='demo-enquiry' and a['method']=='post' and a['action']=='/api/enquiries' and a['data-accepting']=='false'
+            fields=[(tag,c['name'],c.get('type')) for tag,c in page.controls if tag!='button']
+            assert fields==[('input','fullName','text'),('input','institutionName','text'),('select','institutionType',None),('input','designation','text'),('input','email','email'),('input','phone','tel')]
+            assert all('required' in c for tag,c in page.controls if tag!='button')
+            assert [c['type'] for tag,c in page.controls if tag=='button']==['submit']
+        else: assert page.forms==0, p
         assert page.title not in titles,p
         titles.add(page.title)
         assert len(page.canonical)==1 and page.canonical[0].startswith(HOST+'/'),p
@@ -110,7 +123,7 @@ def main(stage, manifest_path=None):
     assert (ROOT/'assets/media/axis-architecture.webp').stat().st_size<180000
     assert (ROOT/'assets/fonts/inter-latin-variable.woff2').stat().st_size<100000
     print(f'PASS: {len(expected)} generated files; {len(pages)} HTML documents; {len(locs)} indexable canonicals; {link_count} resolved link/asset occurrences; {mail_count} approved mailto links; {public_bytes} bytes in staged public artifact')
-    print('PASS: legacy route fragments, exact master logo, unique metadata/H1, sitemap/robots, no third-party resource, no enquiry form or obvious restricted content')
+    print('PASS: legacy route fragments, exact master logo, unique metadata/H1, sitemap/robots, no third-party resource, exactly one closed six-field enquiry form; no obvious restricted content')
     if stage:
         stage_public(ROOT, stage, manifest_path)
     elif manifest_path:

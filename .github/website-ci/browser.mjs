@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { engagementTests } from './engagement-test.mjs';
 const origin = process.env.SITE_ORIGIN ?? 'http://127.0.0.1:8765';
 assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
 const widths = [320,390,768,1440];
@@ -49,16 +50,24 @@ try {
         assert.deepEqual(menuAxe.violations.map(v=>v.id),[],label+' open menu axe');
         await page.keyboard.press('Escape');await expect(menu).toBeFocused();await expect(menu).toHaveAttribute('aria-expanded','false');
       }else await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
-      assert.equal(await page.locator('form').count(),0);
+      assert.equal(await page.locator('form').count(),url==='/request-demo/'?1:0);
       assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
       if(url==='/products/smart-campus/'){
         await page.getByText('Is the full school ERP available?',{exact:true}).focus();
         await page.keyboard.press('Enter');
-        await expect(page.getByText('Not yet. The initial controlled preview',{exact:false})).toBeVisible();
+        await expect(page.getByText('The arranged demonstration focuses on verified sign-in and authorized school access.',{exact:false})).toBeVisible();
       }
       if(url==='/request-demo/'){
-        const link=page.getByRole('link',{name:'Email demo enquiry'});
-        assert.match(await link.getAttribute('href'),/^mailto:sales@laniex\.com\?subject=Smart%20Campus%20ERP%20demo%20enquiry&body=/);
+        const form=page.locator('#demo-enquiry');
+        await expect(form).toHaveAttribute('data-accepting','false');
+        await expect(form.locator('input,select')).toHaveCount(6);
+        for (const field of await form.locator('input,select,button').all()) await expect(field).toBeDisabled();
+        await expect(page.locator('.enquiry-received')).toBeHidden();
+        await expect(page.getByText('Enquiries are not open at present.')).toBeVisible();
+        await expect(page.locator('.journey-scene:not([hidden])')).toHaveCount(1);
+        await page.getByRole('button',{name:'Examinations',exact:true}).click();
+        await expect(page.locator('#journey-5')).toBeVisible();
+        await expect(page.locator('#journey-5').getByText('Planned solution illustration')).toBeVisible();
       }
       if(url==='/contact/') assert.match(await page.getByRole('link',{name:'Email LANIEX'}).getAttribute('href'),/^mailto:sales@laniex\.com/);
       if(save && (width===390||width===1440) && !label.startsWith('legacy-') && label!=='not-found'){
@@ -81,7 +90,7 @@ try {
   const p2=await c2.newPage();await p2.goto(origin+'/');
   await p2.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Smart Campus',exact:true}).click();
   await expect(p2).toHaveURL(origin+'/products/smart-campus/');
-  await p2.getByRole('link',{name:'Request a controlled demo discussion'}).click();
+  await p2.locator('.sc-hero').getByRole('link',{name:'Request a Demo',exact:true}).click();
   await expect(p2).toHaveURL(origin+'/request-demo/');await c2.close();
   // Cold mobile navigation must not paint the expanded no-JS menu and then
   // collapse after the external script arrives; assert actual layout shifts.
@@ -106,4 +115,5 @@ try {
   console.log('PASS: delayed navigation script, cold mobile cumulative layout shift',shift);
   await c3.close();
   console.log('PASS: '+count+' page/viewport cases, JS-off navigation and real home → product → demo journey');
+  await engagementTests(browser,origin);
 }finally{await browser.close();}
